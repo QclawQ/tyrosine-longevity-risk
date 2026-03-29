@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tyrosine Longevity Risk Calculator — Amino Acid × Lifespan Interactive Explorer</title>
+<meta name="description" content="Interactive explorer: UK Biobank 272K study — tyrosine shortens male lifespan by ~0.91 years (Zhao et al. Aging 2025). Mendelian randomization, dietary source tracker, risk calculator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #FAFAF7;
+  --surface: #FFFFFF;
+  --surface-alt: #F5F3EE;
+  --border: #E8E4DC;
+  --border-light: #F0EDE6;
+  --text: #2C2418;
+  --text-secondary: #7A7060;
+  --text-muted: #A89F8F;
+  --accent: #C44536;
+  --accent-light: #F2E0DC;
+  --accent-dark: #8B2E23;
+  --tyr: #C44536;
+  --tyr-light: #FCEAE7;
+  --phe: #3D7B8A;
+  --phe-light: #E3F0F4;
+  --male: #4A6FA5;
+  --male-light: #E3EBF5;
+  --female: #9B59B6;
+  --female-light: #F0E6F5;
+  --warn: #D4A54A;
+  --warn-light: #FDF5E6;
+  --safe: #5B8C5A;
+  --safe-light: #E8F2E8;
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-body: 'Outfit', -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --shadow-sm: 0 1px 3px rgba(44,36,24,0.06);
+  --shadow-md: 0 4px 12px rgba(44,36,24,0.08);
+  --shadow-lg: 0 8px 24px rgba(44,36,24,0.1);
+  --radius: 8px;
+  --radius-lg: 12px;
+}
+*,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.65;
+  font-size: 15px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* HEADER */
+.site-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px 24px 0;
+}
+.header-top {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+.site-title {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -0.3px;
+}
+.site-title .accent { color: var(--accent); }
+.site-badge {
+  font-size: 11px;
+  font-weight: 500;
+  background: var(--tyr-light);
+  color: var(--accent-dark);
+  padding: 3px 10px;
+  border-radius: 20px;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+.site-subtitle {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+}
+
+/* TABS */
+.tab-bar {
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.tab-bar::-webkit-scrollbar { display: none; }
+.tab-btn {
+  background: none;
+  border: none;
+  padding: 10px 18px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s;
+}
+.tab-btn:hover { color: var(--text); }
+.tab-btn.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+
+/* MAIN */
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 24px 60px;
+}
+.tab-content { display: none; animation: fadeUp 0.35s ease; }
+.tab-content.active { display: block; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* TYPOGRAPHY */
+h2 {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 8px;
+  letter-spacing: -0.3px;
+}
+h3 {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+h4 {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+}
+.section-lead {
+  font-size: 16px;
+  color: var(--text-secondary);
+  max-width: 740px;
+  line-height: 1.7;
+  margin-bottom: 28px;
+}
+.section-lead em { color: var(--accent); font-style: normal; font-weight: 500; }
+
+/* CARDS */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+}
+.card-grid { display: grid; gap: 20px; }
+.card-grid-2 { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+.card-grid-3 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.stat-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.stat-card {
+  flex: 1;
+  min-width: 180px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  text-align: center;
+}
+.stat-card .value {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1.1;
+}
+.stat-card .label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-top: 6px;
+}
+.stat-card.phe .value { color: var(--phe); }
+.stat-card.male .value { color: var(--male); }
+.stat-card.female .value { color: var(--female); }
+.stat-card.safe .value { color: var(--safe); }
+
+/* THESIS BOX */
+.thesis-box {
+  background: linear-gradient(135deg, #FFFDF8 0%, #FFF8F0 100%);
+  border: 1.5px solid var(--accent);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  margin-bottom: 28px;
+  position: relative;
+}
+.thesis-box::before {
+  content: 'CORE FINDING';
+  position: absolute;
+  top: -11px;
+  left: 24px;
+  background: var(--accent);
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  padding: 3px 12px;
+  border-radius: 4px;
+}
+.thesis-box p {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--text);
+}
+.thesis-box .highlight { color: var(--accent); font-weight: 600; }
+
+/* SVG DIAGRAMS */
+.svg-container {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  margin: 24px 0;
+  overflow-x: auto;
+}
+.svg-container svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+
+/* TABLES */
+.data-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  margin: 20px 0;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+thead th {
+  background: var(--surface-alt);
+  font-weight: 600;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+}
+tbody td {
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border-light);
+  vertical-align: middle;
+}
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: var(--surface-alt); }
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+.tag-high { background: var(--tyr-light); color: var(--accent-dark); }
+.tag-medium { background: var(--warn-light); color: #8B6914; }
+.tag-low { background: var(--safe-light); color: #3D6B3C; }
+.tag-male { background: var(--male-light); color: var(--male); }
+.tag-female { background: var(--female-light); color: var(--female); }
+.tag-neutral { background: var(--surface-alt); color: var(--text-secondary); }
+
+/* CHART CONTAINERS */
+.chart-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+}
+.chart-wrap canvas { max-height: 340px; }
+.chart-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+/* RISK CALCULATOR */
+.calc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.slider-group { margin-bottom: 20px; }
+.slider-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+}
+.slider-label span:first-child {
+  font-weight: 500;
+  font-size: 14px;
+}
+.slider-value {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--accent);
+  background: var(--tyr-light);
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+input[type="range"] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  border: 2px solid white;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  border: 2px solid white;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+}
+.presets {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.preset-btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: var(--font-body);
+}
+.preset-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.preset-btn.active {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+.result-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+}
+.result-score {
+  text-align: center;
+  margin-bottom: 20px;
+}
+.score-ring {
+  width: 140px;
+  height: 140px;
+  margin: 0 auto 12px;
+  position: relative;
+}
+.score-ring svg { transform: rotate(-90deg); }
+.score-ring .value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 700;
+}
+.score-label {
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.assessment {
+  background: var(--surface-alt);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-top: 16px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.assessment .title {
+  font-weight: 600;
+  margin-bottom: 6px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.food-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+  margin: 20px 0;
+}
+.food-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.food-icon { font-size: 28px; flex-shrink: 0; }
+.food-info .name { font-weight: 600; font-size: 14px; }
+.food-info .detail { font-size: 12px; color: var(--text-secondary); }
+.food-bar {
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+.food-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+/* PATHWAY SVG */
+.pathway-node {
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.pathway-node:hover { opacity: 0.85; }
+
+/* SUPPLEMENT WARNING */
+.warning-box {
+  background: #FFF8F0;
+  border: 1px solid var(--warn);
+  border-radius: var(--radius-lg);
+  padding: 20px 24px;
+  margin: 20px 0;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.warning-box .icon { font-size: 24px; flex-shrink: 0; }
+.warning-box .content { flex: 1; }
+.warning-box .title { font-weight: 600; margin-bottom: 4px; }
+
+/* MR EXPLAINER */
+.mr-step {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border-light);
+}
+.mr-step:last-child { border-bottom: none; }
+.mr-num {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+.mr-step .text .step-title { font-weight: 600; margin-bottom: 2px; }
+.mr-step .text .step-desc { font-size: 13.5px; color: var(--text-secondary); }
+
+/* AA COMPARISON */
+.aa-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.aa-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+}
+.aa-card.tyr::before { background: var(--tyr); }
+.aa-card.phe::before { background: var(--phe); }
+.aa-code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+/* EVIDENCE METER */
+.evidence-meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.meter-bar {
+  flex: 1;
+  height: 8px;
+  background: var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.meter-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+.meter-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  min-width: 40px;
+  text-align: right;
+}
+
+/* FOOTER */
+footer {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+footer a { color: var(--accent); text-decoration: none; }
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  .header-inner { padding: 12px 16px 0; }
+  .site-title { font-size: 20px; }
+  main { padding: 20px 16px 48px; }
+  .calc-grid { grid-template-columns: 1fr; }
+  .stat-row { gap: 10px; }
+  .stat-card { min-width: 140px; }
+  h2 { font-size: 24px; }
+  .tab-btn { padding: 8px 12px; font-size: 12px; }
+}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-top">
+      <div class="site-title">Tyrosine <span class="accent">×</span> Longevity</div>
+      <span class="site-badge">🧬 UK Biobank 272K</span>
+    </div>
+    <div class="site-subtitle">Amino acid risk calculator — Zhao et al. <em>Aging</em> (2025) · Mendelian randomization · Sex-specific effects</div>
+    <nav class="tab-bar">
+      <button class="tab-btn active" data-tab="overview">Overview</button>
+      <button class="tab-btn" data-tab="biology">Amino Acid Biology</button>
+      <button class="tab-btn" data-tab="study">UK Biobank Study</button>
+      <button class="tab-btn" data-tab="sex">Sex Differences</button>
+      <button class="tab-btn" data-tab="mr">Mendelian Randomization</button>
+      <button class="tab-btn" data-tab="diet">Dietary Sources</button>
+      <button class="tab-btn" data-tab="calc">Risk Calculator</button>
+      <button class="tab-btn" data-tab="refs">References</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<!-- ==================== OVERVIEW ==================== -->
+<section id="overview" class="tab-content active">
+  <h2>The Tyrosine–Lifespan Connection</h2>
+  <p class="section-lead">A UK Biobank study of <em>272,475 people</em> reveals that circulating tyrosine is causally linked to shorter lifespan — particularly in men. This is the first human evidence connecting a specific amino acid to longevity through Mendelian randomization.</p>
+
+  <div class="thesis-box">
+    <p>Higher circulating tyrosine shortens male lifespan by <span class="highlight">−0.91 years</span> (95% CI: −1.60 to −0.21), independent of phenylalanine. The effect is <span class="highlight">sex-specific</span>: significant in men, attenuated in women. Phenylalanine shows <span class="highlight">no independent effect</span> on lifespan after controlling for tyrosine.</p>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-card">
+      <div class="value">272,475</div>
+      <div class="label">Participants</div>
+    </div>
+    <div class="stat-card">
+      <div class="value">23,964</div>
+      <div class="label">Deaths Recorded</div>
+    </div>
+    <div class="stat-card" style="--accent: var(--male)">
+      <div class="value" style="color: var(--male)">−0.91 yr</div>
+      <div class="label">Male Lifespan Effect</div>
+    </div>
+    <div class="stat-card safe">
+      <div class="value">74 SNPs</div>
+      <div class="label">Genetic Instruments</div>
+    </div>
+  </div>
+
+  <!-- Convergence Thesis SVG -->
+  <div class="svg-container">
+    <svg viewBox="0 0 900 380" xmlns="http://www.w3.org/2000/svg" font-family="Outfit, sans-serif">
+      <!-- Title -->
+      <text x="450" y="30" text-anchor="middle" font-size="16" font-weight="600" fill="#2C2418">Tyrosine → Lifespan: Three Lines of Evidence</text>
+      
+      <!-- Line 1: Animal Models -->
+      <rect x="30" y="55" width="260" height="90" rx="10" fill="#FFF8F0" stroke="#C44536" stroke-width="1.5"/>
+      <text x="160" y="78" text-anchor="middle" font-size="11" font-weight="600" fill="#C44536" letter-spacing="1">ANIMAL MODELS</text>
+      <text x="160" y="98" text-anchor="middle" font-size="12.5" fill="#2C2418">Drosophila: tyrosine sensing</text>
+      <text x="160" y="114" text-anchor="middle" font-size="12.5" fill="#2C2418">mediates protein restriction</text>
+      <text x="160" y="132" text-anchor="middle" font-size="11" fill="#7A7060">Kosakamoto et al. Nat Metab 2022</text>
+      
+      <!-- Line 2: Observational -->
+      <rect x="320" y="55" width="260" height="90" rx="10" fill="#E3F0F4" stroke="#3D7B8A" stroke-width="1.5"/>
+      <text x="450" y="78" text-anchor="middle" font-size="11" font-weight="600" fill="#3D7B8A" letter-spacing="1">OBSERVATIONAL COHORT</text>
+      <text x="450" y="98" text-anchor="middle" font-size="12.5" fill="#2C2418">272K UK Biobank: tyrosine</text>
+      <text x="450" y="114" text-anchor="middle" font-size="12.5" fill="#2C2418">→ ↑ all-cause mortality (men)</text>
+      <text x="450" y="132" text-anchor="middle" font-size="11" fill="#7A7060">HR 1.03 (1.01–1.05), p=0.006</text>
+      
+      <!-- Line 3: MR -->
+      <rect x="610" y="55" width="260" height="90" rx="10" fill="#F0E6F5" stroke="#9B59B6" stroke-width="1.5"/>
+      <text x="740" y="78" text-anchor="middle" font-size="11" font-weight="600" fill="#9B59B6" letter-spacing="1">MENDELIAN RANDOMIZATION</text>
+      <text x="740" y="98" text-anchor="middle" font-size="12.5" fill="#2C2418">Genetic instruments confirm</text>
+      <text x="740" y="114" text-anchor="middle" font-size="12.5" fill="#2C2418">causal direction: Tyr → ↓ lifespan</text>
+      <text x="740" y="132" text-anchor="middle" font-size="11" fill="#7A7060">−0.91 yr in men (MR-Egger)</text>
+      
+      <!-- Arrows converging -->
+      <path d="M160 145 L160 175 Q160 185 170 190 L400 200" stroke="#C44536" stroke-width="1.5" fill="none" marker-end="url(#arrowR)"/>
+      <line x1="450" y1="145" x2="450" y2="200" stroke="#3D7B8A" stroke-width="1.5" marker-end="url(#arrowG)"/>
+      <path d="M740 145 L740 175 Q740 185 730 190 L500 200" stroke="#9B59B6" stroke-width="1.5" fill="none" marker-end="url(#arrowP)"/>
+      
+      <!-- Central convergence -->
+      <rect x="310" y="200" width="280" height="50" rx="10" fill="#C44536" opacity="0.95"/>
+      <text x="450" y="222" text-anchor="middle" font-size="13" font-weight="600" fill="white">CONVERGENCE: Tyrosine ↔ Lifespan</text>
+      <text x="450" y="240" text-anchor="middle" font-size="11" fill="rgba(255,255,255,0.85)">Causal, sex-specific, independent of phenylalanine</text>
+      
+      <!-- Downstream pathways -->
+      <line x1="370" y1="250" x2="180" y2="290" stroke="#2C2418" stroke-width="1" stroke-dasharray="4,3"/>
+      <line x1="450" y1="250" x2="450" y2="290" stroke="#2C2418" stroke-width="1" stroke-dasharray="4,3"/>
+      <line x1="530" y1="250" x2="720" y2="290" stroke="#2C2418" stroke-width="1" stroke-dasharray="4,3"/>
+      
+      <rect x="80" y="290" width="200" height="70" rx="8" fill="#FAFAF7" stroke="#E8E4DC"/>
+      <text x="180" y="315" text-anchor="middle" font-size="12" font-weight="600" fill="#2C2418">🧪 Insulin / mTORC1</text>
+      <text x="180" y="332" text-anchor="middle" font-size="11" fill="#7A7060">Growth-reproduction</text>
+      <text x="180" y="347" text-anchor="middle" font-size="11" fill="#7A7060">trade-off with longevity</text>
+      
+      <rect x="350" y="290" width="200" height="70" rx="8" fill="#FAFAF7" stroke="#E8E4DC"/>
+      <text x="450" y="315" text-anchor="middle" font-size="12" font-weight="600" fill="#2C2418">🧠 Catecholamines</text>
+      <text x="450" y="332" text-anchor="middle" font-size="11" fill="#7A7060">Dopamine, norepinephrine</text>
+      <text x="450" y="347" text-anchor="middle" font-size="11" fill="#7A7060">sex-hormone regulated</text>
+      
+      <rect x="620" y="290" width="200" height="70" rx="8" fill="#FAFAF7" stroke="#E8E4DC"/>
+      <text x="720" y="315" text-anchor="middle" font-size="12" font-weight="600" fill="#2C2418">🔬 Thyroid Hormones</text>
+      <text x="720" y="332" text-anchor="middle" font-size="11" fill="#7A7060">T3/T4 synthesis from Tyr</text>
+      <text x="720" y="347" text-anchor="middle" font-size="11" fill="#7A7060">metabolic rate × aging</text>
+      
+      <defs>
+        <marker id="arrowR" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6Z" fill="#C44536"/></marker>
+        <marker id="arrowG" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6Z" fill="#3D7B8A"/></marker>
+        <marker id="arrowP" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6Z" fill="#9B59B6"/></marker>
+      </defs>
+    </svg>
+  </div>
+
+  <div class="card-grid card-grid-3">
+    <div class="card">
+      <h4>Study Design</h4>
+      <p style="font-size:14px;color:var(--text-secondary)">Dual approach: Cox regression in 272K UK Biobank participants + two-sample Mendelian randomization with 74 SNPs for tyrosine and 21 for phenylalanine, applied to parental attained age GWAS.</p>
+    </div>
+    <div class="card">
+      <h4>Key Innovation</h4>
+      <p style="font-size:14px;color:var(--text-secondary)">First human MR study to disentangle tyrosine from phenylalanine effects on lifespan. Multivariable MR shows tyrosine's effect is <strong>independent</strong> — phenylalanine is not the driver.</p>
+    </div>
+    <div class="card">
+      <h4>Clinical Implication</h4>
+      <p style="font-size:14px;color:var(--text-secondary)">Tyrosine supplements (marketed for "cognitive enhancement") may not support long-term health. Protein-restriction diets that lower tyrosine could be beneficial, especially for men.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== BIOLOGY ==================== -->
+<section id="biology" class="tab-content">
+  <h2>Tyrosine & Phenylalanine Biology</h2>
+  <p class="section-lead">Tyrosine (Tyr, Y) is a <em>conditionally essential amino acid</em> synthesized from phenylalanine. It sits at the hub of multiple metabolic pathways — neurotransmitters, thyroid hormones, melanin, and insulin signaling.</p>
+
+  <div class="card-grid card-grid-2" style="margin-bottom:24px">
+    <div class="aa-card tyr">
+      <div class="aa-code">C₉H₁₁NO₃ · MW 181.19 · Code: Tyr / Y</div>
+      <h3 style="color:var(--tyr)">L-Tyrosine</h3>
+      <p style="font-size:14px;margin:8px 0;color:var(--text-secondary)">Conditionally essential. Synthesized from phenylalanine by PAH. Precursor to <strong>dopamine</strong>, <strong>norepinephrine</strong>, <strong>epinephrine</strong>, <strong>T3/T4 thyroid hormones</strong>, and <strong>melanin</strong>. Found in cheese, meat, fish, eggs, dairy, soy, nuts.</p>
+      <div style="margin-top:12px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>Longevity impact</span><span style="color:var(--tyr);font-weight:600">NEGATIVE ↓</span></div>
+        <div class="meter-bar"><div class="meter-fill" style="width:82%;background:var(--tyr)"></div></div>
+      </div>
+    </div>
+    <div class="aa-card phe">
+      <div class="aa-code">C₉H₁₁NO₂ · MW 165.19 · Code: Phe / F</div>
+      <h3 style="color:var(--phe)">L-Phenylalanine</h3>
+      <p style="font-size:14px;margin:8px 0;color:var(--text-secondary)">Essential amino acid (must come from diet). Converted to tyrosine by <strong>phenylalanine hydroxylase (PAH)</strong>. Oxidizes to toxic meta-tyrosine. Associated with telomere loss and inflammation, but <strong>no independent lifespan effect</strong>.</p>
+      <div style="margin-top:12px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>Longevity impact</span><span style="color:var(--phe);font-weight:600">NEUTRAL —</span></div>
+        <div class="meter-bar"><div class="meter-fill" style="width:30%;background:var(--phe)"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Metabolic Pathway SVG -->
+  <div class="svg-container">
+    <svg viewBox="0 0 880 460" xmlns="http://www.w3.org/2000/svg" font-family="Outfit, sans-serif">
+      <text x="440" y="28" text-anchor="middle" font-size="15" font-weight="600" fill="#2C2418">Tyrosine Metabolic Pathways & Longevity Connections</text>
+      
+      <!-- Phenylalanine start -->
+      <rect x="30" y="60" width="160" height="60" rx="10" fill="#E3F0F4" stroke="#3D7B8A" stroke-width="1.5"/>
+      <text x="110" y="85" text-anchor="middle" font-size="13" font-weight="600" fill="#3D7B8A">Phenylalanine</text>
+      <text x="110" y="103" text-anchor="middle" font-size="10.5" fill="#7A7060">Essential AA (dietary)</text>
+      
+      <!-- PAH arrow -->
+      <line x1="190" y1="90" x2="270" y2="90" stroke="#3D7B8A" stroke-width="2" marker-end="url(#arrowTeal)"/>
+      <text x="230" y="82" text-anchor="middle" font-size="10" fill="#3D7B8A" font-weight="500">PAH</text>
+      
+      <!-- Tyrosine hub -->
+      <rect x="270" y="55" width="180" height="70" rx="12" fill="#FCEAE7" stroke="#C44536" stroke-width="2"/>
+      <text x="360" y="82" text-anchor="middle" font-size="15" font-weight="700" fill="#C44536">TYROSINE</text>
+      <text x="360" y="100" text-anchor="middle" font-size="10.5" fill="#7A7060">Central metabolic hub</text>
+      
+      <!-- Branch 1: Catecholamines (up-right) -->
+      <path d="M450 75 Q480 60 510 50" stroke="#C44536" stroke-width="1.5" fill="none" marker-end="url(#arrowRed)"/>
+      <rect x="510" y="30" width="150" height="50" rx="8" fill="#FFF8F0" stroke="#C44536"/>
+      <text x="585" y="50" text-anchor="middle" font-size="11" font-weight="600" fill="#C44536">Tyrosine Hydroxylase</text>
+      <text x="585" y="65" text-anchor="middle" font-size="10" fill="#7A7060">Rate-limiting step</text>
+      
+      <line x1="660" y1="55" x2="710" y2="55" stroke="#C44536" stroke-width="1.5" marker-end="url(#arrowRed)"/>
+      <rect x="710" y="25" width="150" height="60" rx="8" fill="white" stroke="#E8E4DC"/>
+      <text x="785" y="44" text-anchor="middle" font-size="10" font-weight="600" fill="#2C2418">L-DOPA</text>
+      <text x="785" y="58" text-anchor="middle" font-size="9.5" fill="#7A7060">↓ AADC</text>
+      <text x="785" y="72" text-anchor="middle" font-size="10" font-weight="600" fill="#2C2418">Dopamine → NE → Epi</text>
+      
+      <!-- Branch 2: Thyroid (right) -->
+      <line x1="450" y1="90" x2="520" y2="140" stroke="#D4A54A" stroke-width="1.5" marker-end="url(#arrowAmb)"/>
+      <rect x="520" y="120" width="170" height="50" rx="8" fill="#FDF5E6" stroke="#D4A54A"/>
+      <text x="605" y="142" text-anchor="middle" font-size="11" font-weight="600" fill="#8B6914">Thyroid Hormones</text>
+      <text x="605" y="158" text-anchor="middle" font-size="10" fill="#7A7060">T3 / T4 (iodination)</text>
+      
+      <!-- Branch 3: Melanin (down-right) -->
+      <line x1="450" y1="110" x2="520" y2="210" stroke="#7A7060" stroke-width="1.5" marker-end="url(#arrowGray)"/>
+      <rect x="520" y="195" width="140" height="40" rx="8" fill="#FAFAF7" stroke="#E8E4DC"/>
+      <text x="590" y="213" text-anchor="middle" font-size="11" font-weight="500" fill="#7A7060">Melanin</text>
+      <text x="590" y="227" text-anchor="middle" font-size="10" fill="#A89F8F">Tyrosinase pathway</text>
+      
+      <!-- Branch 4: Degradation (down) -->
+      <line x1="360" y1="125" x2="360" y2="175" stroke="#5B8C5A" stroke-width="1.5" marker-end="url(#arrowGrn)"/>
+      <rect x="280" y="175" width="160" height="45" rx="8" fill="#E8F2E8" stroke="#5B8C5A"/>
+      <text x="360" y="196" text-anchor="middle" font-size="11" font-weight="600" fill="#3D6B3C">HPD / TAT</text>
+      <text x="360" y="210" text-anchor="middle" font-size="10" fill="#7A7060">→ Homogentisate → CO₂</text>
+      
+      <!-- Longevity pathways section -->
+      <line x1="360" y1="220" x2="360" y2="260" stroke="#5B8C5A" stroke-width="1" stroke-dasharray="4,3"/>
+      <rect x="40" y="270" width="800" height="170" rx="10" fill="#FFFDF8" stroke="#E8E4DC" stroke-dasharray="6,3"/>
+      <text x="440" y="295" text-anchor="middle" font-size="13" font-weight="600" fill="#C44536" letter-spacing="0.5">LONGEVITY-RELEVANT DOWNSTREAM EFFECTS</text>
+      
+      <!-- IIS/mTOR -->
+      <rect x="60" y="310" width="200" height="80" rx="8" fill="white" stroke="#C44536" stroke-width="1"/>
+      <text x="160" y="332" text-anchor="middle" font-size="11" font-weight="600" fill="#C44536">IIS / mTORC1 Pathway</text>
+      <text x="160" y="348" text-anchor="middle" font-size="10" fill="#7A7060">↑ Tyrosine → ↑ insulin signaling</text>
+      <text x="160" y="362" text-anchor="middle" font-size="10" fill="#7A7060">↑ mTOR → ↑ growth/aging</text>
+      <text x="160" y="378" text-anchor="middle" font-size="10" font-weight="500" fill="#C44536">Lifespan: NEGATIVE</text>
+      
+      <!-- Insulin Resistance -->
+      <rect x="290" y="310" width="200" height="80" rx="8" fill="white" stroke="#D4A54A" stroke-width="1"/>
+      <text x="390" y="332" text-anchor="middle" font-size="11" font-weight="600" fill="#8B6914">Insulin Resistance</text>
+      <text x="390" y="348" text-anchor="middle" font-size="10" fill="#7A7060">Tyrosine → BCAA↑ → IR</text>
+      <text x="390" y="362" text-anchor="middle" font-size="10" fill="#7A7060">Sex-specific (♂ > ♀)</text>
+      <text x="390" y="378" text-anchor="middle" font-size="10" font-weight="500" fill="#D4A54A">Lifespan: NEGATIVE</text>
+      
+      <!-- Catecholamine stress -->
+      <rect x="520" y="310" width="200" height="80" rx="8" fill="white" stroke="#9B59B6" stroke-width="1"/>
+      <text x="620" y="332" text-anchor="middle" font-size="11" font-weight="600" fill="#9B59B6">Catecholamine Load</text>
+      <text x="620" y="348" text-anchor="middle" font-size="10" fill="#7A7060">↑ Dopamine/NE/Epi</text>
+      <text x="620" y="362" text-anchor="middle" font-size="10" fill="#7A7060">Chronic sympathetic tone</text>
+      <text x="620" y="378" text-anchor="middle" font-size="10" font-weight="500" fill="#9B59B6">Lifespan: CONTEXT-DEPENDENT</text>
+      
+      <!-- Meta-tyrosine -->
+      <rect x="80" y="405" width="190" height="45" rx="8" fill="white" stroke="#E8E4DC"/>
+      <text x="175" y="424" text-anchor="middle" font-size="10.5" font-weight="500" fill="#7A7060">Phe oxidation → m-tyrosine</text>
+      <text x="175" y="440" text-anchor="middle" font-size="10" fill="#A89F8F">Toxic; shortens C. elegans lifespan</text>
+      
+      <!-- Protein restriction -->
+      <rect x="310" y="405" width="190" height="45" rx="8" fill="white" stroke="#E8E4DC"/>
+      <text x="405" y="424" text-anchor="middle" font-size="10.5" font-weight="500" fill="#7A7060">Protein restriction → ↓ Tyr</text>
+      <text x="405" y="440" text-anchor="middle" font-size="10" fill="#A89F8F">Drosophila/rat lifespan extension</text>
+
+      <defs>
+        <marker id="arrowTeal" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6Z" fill="#3D7B8A"/></marker>
+        <marker id="arrowRed" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6Z" fill="#C44536"/></marker>
+        <marker id="arrowAmb" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6Z" fill="#D4A54A"/></marker>
+        <marker id="arrowGray" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6Z" fill="#7A7060"/></marker>
+        <marker id="arrowGrn" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6Z" fill="#5B8C5A"/></marker>
+      </defs>
+    </svg>
+  </div>
+
+  <h3 style="margin-top:28px">Key Amino Acids in Longevity</h3>
+  <div class="data-table-wrap">
+    <table>
+      <thead>
+        <tr><th>Amino Acid</th><th>Code</th><th>Essential?</th><th>Longevity Evidence</th><th>Mechanism</th><th>Strength</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Tyrosine</strong></td><td style="font-family:var(--font-mono)">Tyr / Y</td><td>Conditional</td><td><span class="tag tag-high">↓ Lifespan</span></td><td>IIS/mTOR activation, insulin resistance</td><td><div class="evidence-meter"><div class="meter-bar"><div class="meter-fill" style="width:82%;background:var(--tyr)"></div></div><div class="meter-label">High</div></div></td></tr>
+        <tr><td><strong>Methionine</strong></td><td style="font-family:var(--font-mono)">Met / M</td><td>Essential</td><td><span class="tag tag-high">↓ Lifespan</span></td><td>SAM cycle, mTOR, ROS production</td><td><div class="evidence-meter"><div class="meter-bar"><div class="meter-fill" style="width:90%;background:var(--tyr)"></div></div><div class="meter-label">Very High</div></div></td></tr>
+        <tr><td><strong>BCAAs</strong></td><td style="font-family:var(--font-mono)">Leu/Ile/Val</td><td>Essential</td><td><span class="tag tag-high">↓ Lifespan</span></td><td>mTORC1 activation, insulin resistance</td><td><div class="evidence-meter"><div class="meter-bar"><div class="meter-fill" style="width:75%;background:var(--tyr)"></div></div><div class="meter-label">High</div></div></td></tr>
+        <tr><td><strong>Tryptophan</strong></td><td style="font-family:var(--font-mono)">Trp / W</td><td>Essential</td><td><span class="tag tag-medium">Mixed</span></td><td>Serotonin/kynurenine balance</td><td><div class="evidence-meter"><div class="meter-bar"><div class="meter-fill" style="width:50%;background:var(--warn)"></div></div><div class="meter-label">Mod</div></div></td></tr>
+        <tr><td><strong>Glycine</strong></td><td style="font-family:var(--font-mono)">Gly / G</td><td>Non-essential</td><td><span class="tag tag-low">↑ Lifespan</span></td><td>Glutathione synthesis, methyl metabolism</td><td><div class="evidence-meter"><div class="meter-bar"><div class="meter-fill" style="width:60%;background:var(--safe)"></div></div><div class="meter-label">Mod</div></div></td></tr>
+        <tr><td><strong>Phenylalanine</strong></td><td style="font-family:var(--font-mono)">Phe / F</td><td>Essential</td><td><span class="tag tag-neutral">No effect*</span></td><td>Only via tyrosine conversion; m-tyrosine toxicity</td><td><div class="evidence-meter"><div class="meter-bar"><div class="meter-fill" style="width:25%;background:var(--text-muted)"></div></div><div class="meter-label">Low</div></div></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="font-size:12px;color:var(--text-muted);margin-top:8px">*After controlling for tyrosine in multivariable MR. Observational data shows phenylalanine association, but MR reveals it is mediated through tyrosine.</p>
+</section>
+
+<!-- ==================== UK BIOBANK STUDY ==================== -->
+<section id="study" class="tab-content">
+  <h2>UK Biobank Cohort Analysis</h2>
+  <p class="section-lead"><em>272,475 participants</em> with plasma amino acid measurements (NMR, Nightingale Health), death records, and extensive phenotyping. Median follow-up: <em>11.1 years</em>. Cox regression adjusted for age, BMI, Townsend deprivation, smoking, alcohol, physical activity, ethnicity, and education.</p>
+
+  <div class="stat-row">
+    <div class="stat-card">
+      <div class="value">125,359</div>
+      <div class="label">Men</div>
+    </div>
+    <div class="stat-card">
+      <div class="value">147,116</div>
+      <div class="label">Women</div>
+    </div>
+    <div class="stat-card">
+      <div class="value">14,230</div>
+      <div class="label">Male Deaths</div>
+    </div>
+    <div class="stat-card">
+      <div class="value">9,734</div>
+      <div class="label">Female Deaths</div>
+    </div>
+  </div>
+
+  <div class="card-grid card-grid-2">
+    <div class="chart-wrap">
+      <div class="chart-title">Cox Regression: Hazard Ratios per SD Increase</div>
+      <canvas id="hrChart"></canvas>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-title">Disease-Specific Mortality (Overall)</div>
+      <canvas id="diseaseChart"></canvas>
+    </div>
+  </div>
+
+  <h3 style="margin-top:28px">Full Cox Regression Results</h3>
+  <div class="data-table-wrap">
+    <table>
+      <thead>
+        <tr><th>Exposure</th><th>Sex</th><th>HR</th><th>95% CI</th><th>p-value</th><th>Significance</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Phenylalanine</strong></td><td>Overall</td><td>1.04</td><td>1.03–1.05</td><td>1.1×10⁻⁹</td><td><span class="tag tag-high">★★★</span></td></tr>
+        <tr><td><strong>Phenylalanine</strong></td><td><span class="tag tag-male">♂ Men</span></td><td>1.04</td><td>1.02–1.05</td><td>7.1×10⁻⁷</td><td><span class="tag tag-high">★★★</span></td></tr>
+        <tr><td><strong>Phenylalanine</strong></td><td><span class="tag tag-female">♀ Women</span></td><td>1.04</td><td>1.02–1.07</td><td>1.2×10⁻³</td><td><span class="tag tag-high">★★</span></td></tr>
+        <tr><td><strong>Tyrosine</strong></td><td>Overall</td><td>1.02</td><td>1.00–1.03</td><td>2.1×10⁻²</td><td><span class="tag tag-medium">★</span></td></tr>
+        <tr><td><strong>Tyrosine</strong></td><td><span class="tag tag-male">♂ Men</span></td><td>1.03</td><td>1.01–1.05</td><td>5.5×10⁻³</td><td><span class="tag tag-high">★★</span></td></tr>
+        <tr><td><strong>Tyrosine</strong></td><td><span class="tag tag-female">♀ Women</span></td><td>1.00</td><td>0.98–1.03</td><td>7.2×10⁻¹</td><td><span class="tag tag-neutral">NS</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="font-size:12px;color:var(--text-muted);margin-top:6px">HR per 1 SD increase in amino acid. Adjusted for age, BMI, Townsend, smoking, alcohol, activity, ethnicity, education. NS = not significant.</p>
+
+  <div class="card" style="margin-top:24px">
+    <h4>Key Observational Finding</h4>
+    <p style="font-size:14px;color:var(--text-secondary)">The divergence between phenylalanine and tyrosine is striking: phenylalanine raises mortality similarly in both sexes (HR ~1.04), but tyrosine shows a <strong>male-specific effect</strong> (HR 1.03 in men, 1.00 in women). The tyrosine-to-phenylalanine ratio is <em>protective</em> in women (HR 0.96) but null in men — suggesting efficient conversion of phenylalanine to tyrosine may be beneficial, while excess accumulation of free tyrosine is harmful. The Pearson correlation between the two amino acids is 0.52.</p>
+  </div>
+</section>
+
+<!-- ==================== SEX DIFFERENCES ==================== -->
+<section id="sex" class="tab-content">
+  <h2>Sex-Specific Effects</h2>
+  <p class="section-lead">The most striking finding: tyrosine's lifespan effect is <em>sex-specific</em>. In multivariable MR (controlling for phenylalanine), tyrosine shortens lifespan by <em>−0.91 years in men</em> but only −0.36 years in women (non-significant). Why?</p>
+
+  <div class="card-grid card-grid-2" style="margin-bottom:24px">
+    <div class="chart-wrap">
+      <div class="chart-title">Multivariable MR: Tyrosine Effect on Lifespan by Sex</div>
+      <canvas id="sexChart"></canvas>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-title">MR Methods Comparison — Tyrosine in Men</div>
+      <canvas id="methodsChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Sex difference mechanism SVG -->
+  <div class="svg-container">
+    <svg viewBox="0 0 850 340" xmlns="http://www.w3.org/2000/svg" font-family="Outfit, sans-serif">
+      <text x="425" y="28" text-anchor="middle" font-size="15" font-weight="600" fill="#2C2418">Why Does Tyrosine Affect Men More?</text>
+      
+      <!-- Male side -->
+      <rect x="30" y="50" width="370" height="270" rx="12" fill="#F5F8FC" stroke="#4A6FA5" stroke-width="1"/>
+      <text x="215" y="75" text-anchor="middle" font-size="14" font-weight="700" fill="#4A6FA5">♂ MALE PATHWAY</text>
+      
+      <rect x="55" y="92" width="140" height="38" rx="6" fill="#E3EBF5" stroke="#4A6FA5"/>
+      <text x="125" y="115" text-anchor="middle" font-size="11" font-weight="600" fill="#4A6FA5">Higher Tyr levels</text>
+      
+      <line x1="125" y1="130" x2="125" y2="150" stroke="#4A6FA5" stroke-width="1.5" marker-end="url(#arrowBlue)"/>
+      
+      <rect x="55" y="150" width="140" height="38" rx="6" fill="white" stroke="#E8E4DC"/>
+      <text x="125" y="173" text-anchor="middle" font-size="10.5" fill="#2C2418">↑ Insulin resistance</text>
+      
+      <line x1="125" y1="188" x2="125" y2="208" stroke="#4A6FA5" stroke-width="1.5" marker-end="url(#arrowBlue)"/>
+      
+      <rect x="55" y="208" width="140" height="38" rx="6" fill="white" stroke="#E8E4DC"/>
+      <text x="125" y="231" text-anchor="middle" font-size="10.5" fill="#2C2418">↑ Testosterone × IR</text>
+      
+      <line x1="125" y1="246" x2="125" y2="266" stroke="#4A6FA5" stroke-width="1.5" marker-end="url(#arrowBlue)"/>
+      
+      <rect x="45" y="266" width="160" height="38" rx="6" fill="#C44536" opacity="0.12" stroke="#C44536"/>
+      <text x="125" y="289" text-anchor="middle" font-size="11" font-weight="600" fill="#C44536">−0.91 years lifespan</text>
+      
+      <!-- Male catecholamine branch -->
+      <rect x="230" y="92" width="150" height="38" rx="6" fill="#E3EBF5" stroke="#4A6FA5"/>
+      <text x="305" y="115" text-anchor="middle" font-size="11" font-weight="600" fill="#4A6FA5">↑ Catecholamines</text>
+      
+      <line x1="305" y1="130" x2="305" y2="150" stroke="#4A6FA5" stroke-width="1.5" marker-end="url(#arrowBlue)"/>
+      
+      <rect x="230" y="150" width="150" height="38" rx="6" fill="white" stroke="#E8E4DC"/>
+      <text x="305" y="173" text-anchor="middle" font-size="10.5" fill="#2C2418">↑ Sympathetic tone</text>
+      
+      <line x1="305" y1="188" x2="305" y2="208" stroke="#4A6FA5" stroke-width="1.5" marker-end="url(#arrowBlue)"/>
+      
+      <rect x="225" y="208" width="160" height="38" rx="6" fill="white" stroke="#E8E4DC"/>
+      <text x="305" y="225" text-anchor="middle" font-size="10.5" fill="#2C2418">CV risk + chronic stress</text>
+      <text x="305" y="239" text-anchor="middle" font-size="9.5" fill="#7A7060">(testosterone amplifies)</text>
+      
+      <!-- Female side -->
+      <rect x="450" y="50" width="370" height="270" rx="12" fill="#F8F2FC" stroke="#9B59B6" stroke-width="1"/>
+      <text x="635" y="75" text-anchor="middle" font-size="14" font-weight="700" fill="#9B59B6">♀ FEMALE PATHWAY</text>
+      
+      <rect x="475" y="92" width="140" height="38" rx="6" fill="#F0E6F5" stroke="#9B59B6"/>
+      <text x="545" y="115" text-anchor="middle" font-size="11" font-weight="600" fill="#9B59B6">Lower Tyr levels</text>
+      
+      <line x1="545" y1="130" x2="545" y2="150" stroke="#9B59B6" stroke-width="1.5" marker-end="url(#arrowVio)"/>
+      
+      <rect x="475" y="150" width="140" height="38" rx="6" fill="white" stroke="#E8E4DC"/>
+      <text x="545" y="173" text-anchor="middle" font-size="10.5" fill="#2C2418">↓ Insulin resistance</text>
+      
+      <line x1="545" y1="188" x2="545" y2="208" stroke="#9B59B6" stroke-width="1.5" marker-end="url(#arrowVio)"/>
+      
+      <rect x="475" y="208" width="140" height="38" rx="6" fill="white" stroke="#E8E4DC"/>
+      <text x="545" y="231" text-anchor="middle" font-size="10.5" fill="#2C2418">Estrogen protection</text>
+      
+      <line x1="545" y1="246" x2="545" y2="266" stroke="#9B59B6" stroke-width="1.5" marker-end="url(#arrowVio)"/>
+      
+      <rect x="465" y="266" width="160" height="38" rx="6" fill="#5B8C5A" opacity="0.12" stroke="#5B8C5A"/>
+      <text x="545" y="289" text-anchor="middle" font-size="11" font-weight="600" fill="#5B8C5A">−0.36 yr (NS)</text>
+      
+      <!-- Female protective branch -->
+      <rect x="650" y="92" width="150" height="38" rx="6" fill="#F0E6F5" stroke="#9B59B6"/>
+      <text x="725" y="115" text-anchor="middle" font-size="11" font-weight="600" fill="#9B59B6">↑ Tyr:Phe ratio</text>
+      
+      <line x1="725" y1="130" x2="725" y2="150" stroke="#9B59B6" stroke-width="1.5" marker-end="url(#arrowVio)"/>
+      
+      <rect x="650" y="150" width="150" height="38" rx="6" fill="white" stroke="#E8E4DC"/>
+      <text x="725" y="173" text-anchor="middle" font-size="10.5" fill="#2C2418">Efficient conversion</text>
+      
+      <line x1="725" y1="188" x2="725" y2="208" stroke="#9B59B6" stroke-width="1.5" marker-end="url(#arrowVio)"/>
+      
+      <rect x="645" y="208" width="160" height="38" rx="6" fill="white" stroke="#E8E4DC"/>
+      <text x="725" y="225" text-anchor="middle" font-size="10.5" fill="#2C2418">Protective (HR 0.96)</text>
+      <text x="725" y="239" text-anchor="middle" font-size="9.5" fill="#7A7060">(p = 0.003 in women)</text>
+      
+      <defs>
+        <marker id="arrowBlue" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6Z" fill="#4A6FA5"/></marker>
+        <marker id="arrowVio" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6Z" fill="#9B59B6"/></marker>
+      </defs>
+    </svg>
+  </div>
+
+  <div class="card-grid card-grid-3">
+    <div class="card">
+      <h4>Insulin Resistance × Sex Hormones</h4>
+      <p style="font-size:14px;color:var(--text-secondary)">Tyrosine correlates with insulin resistance, which interacts with <strong>testosterone</strong> — more strongly associated with survival in men. Higher tyrosine → more IR → amplified by testosterone → shortened male lifespan.</p>
+    </div>
+    <div class="card">
+      <h4>Catecholamine Regulation</h4>
+      <p style="font-size:14px;color:var(--text-secondary)">Dopamine and norepinephrine (from tyrosine) are <strong>regulated by sex hormones</strong>. Estrogen modulates dopamine turnover differently than testosterone, potentially buffering women against excess catecholamine effects.</p>
+    </div>
+    <div class="card">
+      <h4>Baseline Level Difference</h4>
+      <p style="font-size:14px;color:var(--text-secondary)">Young women have <strong>lower circulating tyrosine</strong> than young men. Combined with nonlinear dose-response (turning point at standardized 0), women may operate below the harmful threshold more often.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== MENDELIAN RANDOMIZATION ==================== -->
+<section id="mr" class="tab-content">
+  <h2>Mendelian Randomization Analysis</h2>
+  <p class="section-lead">MR uses <em>genetic variants as instruments</em> to infer causality — like a natural randomized experiment. Because SNPs are assigned at conception, they are less susceptible to confounding than observational data.</p>
+
+  <div class="card" style="margin-bottom:24px">
+    <h4>How MR Works in This Study</h4>
+    <div class="mr-step">
+      <div class="mr-num">1</div>
+      <div class="text">
+        <div class="step-title">Identify genetic instruments</div>
+        <div class="step-desc">GWAS in UK Biobank identified 74 SNPs for tyrosine and 21 for phenylalanine reaching genome-wide significance (p < 5×10⁻⁸) and LD-pruned (r² < 0.001). Key genes: PAH, HPD, CPS1, SLC transporters.</div>
+      </div>
+    </div>
+    <div class="mr-step">
+      <div class="mr-num">2</div>
+      <div class="text">
+        <div class="step-title">Apply to lifespan outcome</div>
+        <div class="step-desc">SNP effects on amino acid levels were applied to parental attained age GWAS (389K participants). Parental lifespan serves as a proxy since longevity is heritable.</div>
+      </div>
+    </div>
+    <div class="mr-step">
+      <div class="mr-num">3</div>
+      <div class="text">
+        <div class="step-title">Multivariable MR</div>
+        <div class="step-desc">Since Phe and Tyr are correlated (r=0.52) and share some SNPs (rs140584594, rs10750864, rs1043011), multivariable MR was conducted to separate their independent effects.</div>
+      </div>
+    </div>
+    <div class="mr-step">
+      <div class="mr-num">4</div>
+      <div class="text">
+        <div class="step-title">Sensitivity analyses</div>
+        <div class="step-desc">Multiple robust methods (IVW, weighted median, weighted mode, MR-PRESSO, MR-Egger) plus leave-one-out and external GWAS replication without UK Biobank overlap.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card-grid card-grid-2">
+    <div class="chart-wrap">
+      <div class="chart-title">MR: Life Years Change per Genetically Predicted AA Level</div>
+      <canvas id="mrLifeChart"></canvas>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-title">Genetic Instrument Strength (F-statistics)</div>
+      <canvas id="fstatChart"></canvas>
+    </div>
+  </div>
+
+  <h3 style="margin-top:28px">Multivariable MR Results</h3>
+  <div class="data-table-wrap">
+    <table>
+      <thead>
+        <tr><th>Sex</th><th>Method</th><th>Exposure</th><th>Life Years</th><th>95% CI</th><th>p-value</th><th>MR-Egger Intercept p</th></tr>
+      </thead>
+      <tbody>
+        <tr><td rowspan="4"><span class="tag tag-male">♂ Men</span></td><td>IVW</td><td>Phenylalanine</td><td>+0.75</td><td>−0.07, +1.58</td><td>0.08</td><td rowspan="2">0.61</td></tr>
+        <tr><td>IVW</td><td><strong>Tyrosine</strong></td><td style="color:var(--accent);font-weight:700">−0.80</td><td>−1.40, −0.23</td><td style="font-weight:600">0.006</td></tr>
+        <tr><td>MR-Egger</td><td>Phenylalanine</td><td>+0.55</td><td>−0.59, +1.69</td><td>0.35</td><td rowspan="2"></td></tr>
+        <tr><td>MR-Egger</td><td><strong>Tyrosine</strong></td><td style="color:var(--accent);font-weight:700">−0.91</td><td>−1.60, −0.21</td><td style="font-weight:600">0.01</td></tr>
+        <tr><td rowspan="4"><span class="tag tag-female">♀ Women</span></td><td>IVW</td><td>Phenylalanine</td><td>−0.72</td><td>−1.47, +0.05</td><td>0.07</td><td rowspan="2">0.15</td></tr>
+        <tr><td>IVW</td><td><strong>Tyrosine</strong></td><td>−0.59</td><td>−1.11, −0.05</td><td>0.03</td></tr>
+        <tr><td>MR-Egger</td><td>Phenylalanine</td><td>−0.18</td><td>−1.24, +0.85</td><td>0.73</td><td rowspan="2"></td></tr>
+        <tr><td>MR-Egger</td><td><strong>Tyrosine</strong></td><td>−0.36</td><td>−0.96, +0.23</td><td>0.24</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card" style="margin-top:20px">
+    <h4>Interpretation</h4>
+    <p style="font-size:14px;color:var(--text-secondary)">The MR-Egger intercept p > 0.05 in both sexes confirms <strong>no directional pleiotropy</strong>. In men, both IVW (p=0.006) and MR-Egger (p=0.01) show tyrosine shortens lifespan, with consistent direction across all methods. In women, the IVW estimate reaches significance (p=0.03), but MR-Egger does not (p=0.24), suggesting the effect, if present, is weaker. Power calculations indicate the study can detect ~1.0 life-year effects for tyrosine at 80% power.</p>
+  </div>
+</section>
+
+<!-- ==================== DIETARY SOURCES ==================== -->
+<section id="diet" class="tab-content">
+  <h2>Dietary Sources & Supplement Risk</h2>
+  <p class="section-lead">Tyrosine is abundant in <em>high-protein foods</em>. While the MR study assessed endogenous levels (not dietary intake directly), blood tyrosine responds to dietary protein and supplementation.</p>
+
+  <div class="warning-box">
+    <div class="icon">⚠️</div>
+    <div class="content">
+      <div class="title">L-Tyrosine Supplement Caution</div>
+      <p style="font-size:14px;color:var(--text-secondary)">L-Tyrosine is widely marketed for "cognitive enhancement," "mood support," and "stress resilience." Typical doses (500–2000 mg/day) significantly raise circulating tyrosine. This study's findings <strong>do not support long-term tyrosine supplementation for lifespan</strong>, particularly in men. Short-term, acute use (e.g., before stressful events) has different risk/benefit than chronic supplementation.</p>
+    </div>
+  </div>
+
+  <h3>Tyrosine Content in Common Foods</h3>
+  <div class="food-grid">
+    <div class="food-card">
+      <div class="food-icon">🧀</div>
+      <div class="food-info" style="flex:1">
+        <div class="name">Parmesan Cheese</div>
+        <div class="detail">1,995 mg / 100g · Named from cheese (tyrós)</div>
+        <div class="food-bar"><div class="food-bar-fill" style="width:100%;background:var(--tyr)"></div></div>
+      </div>
+    </div>
+    <div class="food-card">
+      <div class="food-icon">🫘</div>
+      <div class="food-info" style="flex:1">
+        <div class="name">Soy Protein Isolate</div>
+        <div class="detail">1,497 mg / 100g · Complete protein source</div>
+        <div class="food-bar"><div class="food-bar-fill" style="width:75%;background:var(--tyr)"></div></div>
+      </div>
+    </div>
+    <div class="food-card">
+      <div class="food-icon">🥩</div>
+      <div class="food-info" style="flex:1">
+        <div class="name">Beef (lean)</div>
+        <div class="detail">1,140 mg / 100g · High bioavailability</div>
+        <div class="food-bar"><div class="food-bar-fill" style="width:57%;background:var(--warn)"></div></div>
+      </div>
+    </div>
+    <div class="food-card">
+      <div class="food-icon">🐟</div>
+      <div class="food-info" style="flex:1">
+        <div class="name">Salmon / Tuna</div>
+        <div class="detail">1,050 mg / 100g · Omega-3 may offset</div>
+        <div class="food-bar"><div class="food-bar-fill" style="width:53%;background:var(--warn)"></div></div>
+      </div>
+    </div>
+    <div class="food-card">
+      <div class="food-icon">🍗</div>
+      <div class="food-info" style="flex:1">
+        <div class="name">Chicken Breast</div>
+        <div class="detail">1,020 mg / 100g · Lean protein</div>
+        <div class="food-bar"><div class="food-bar-fill" style="width:51%;background:var(--warn)"></div></div>
+      </div>
+    </div>
+    <div class="food-card">
+      <div class="food-icon">🥚</div>
+      <div class="food-info" style="flex:1">
+        <div class="name">Egg Whites</div>
+        <div class="detail">~250 mg / egg · Moderate source</div>
+        <div class="food-bar"><div class="food-bar-fill" style="width:30%;background:var(--safe)"></div></div>
+      </div>
+    </div>
+    <div class="food-card">
+      <div class="food-icon">🥜</div>
+      <div class="food-info" style="flex:1">
+        <div class="name">Peanuts / Almonds</div>
+        <div class="detail">~800 mg / 100g · Plant protein</div>
+        <div class="food-bar"><div class="food-bar-fill" style="width:40%;background:var(--warn)"></div></div>
+      </div>
+    </div>
+    <div class="food-card">
+      <div class="food-icon">🫛</div>
+      <div class="food-info" style="flex:1">
+        <div class="name">Lima Beans / Lentils</div>
+        <div class="detail">~300 mg / 100g cooked · Lower source</div>
+        <div class="food-bar"><div class="food-bar-fill" style="width:15%;background:var(--safe)"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card-grid card-grid-2" style="margin-top:24px">
+    <div class="chart-wrap">
+      <div class="chart-title">Tyrosine Content by Food Category (mg/100g)</div>
+      <canvas id="foodChart"></canvas>
+    </div>
+    <div class="card">
+      <h4>Practical Recommendations</h4>
+      <div style="font-size:14px;color:var(--text-secondary);line-height:1.7">
+        <p><strong>1. Reconsider chronic tyrosine supplements</strong> — especially if male. Short-term cognitive benefits don't outweigh potential long-term lifespan costs.</p>
+        <p style="margin-top:10px"><strong>2. Protein restriction diets</strong> lower tyrosine and are associated with lifespan extension across species. Consider time-restricted protein intake or plant-forward diets with lower tyrosine density.</p>
+        <p style="margin-top:10px"><strong>3. Monitor the ratio</strong> — The tyrosine-to-phenylalanine ratio matters. Efficient PAH conversion (producing adequate tyrosine without excess) may be protective, especially in women.</p>
+        <p style="margin-top:10px"><strong>4. Nonlinear dose-response</strong> — The harm appears above-average concentrations. The goal isn't zero tyrosine (impossible and harmful) but avoiding chronic excess.</p>
+        <p style="margin-top:10px"><strong>5. Context matters</strong> — This study assessed <em>lifelong genetic exposure</em>, not short-term dietary changes. Supplementation for acute stress (military, extreme conditions) has a different risk profile.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== RISK CALCULATOR ==================== -->
+<section id="calc" class="tab-content">
+  <h2>Tyrosine Longevity Risk Estimator</h2>
+  <p class="section-lead">Estimate your relative risk based on <em>dietary and lifestyle factors</em> that influence circulating tyrosine. This is an educational tool based on the study's findings — not a medical diagnostic.</p>
+
+  <div class="presets">
+    <button class="preset-btn active" onclick="applyPreset('default')">🧑 Average Adult</button>
+    <button class="preset-btn" onclick="applyPreset('bodybuilder')">💪 High-Protein Male</button>
+    <button class="preset-btn" onclick="applyPreset('plant')">🌱 Plant-Based</button>
+    <button class="preset-btn" onclick="applyPreset('supplement')">💊 Tyr Supplement User</button>
+    <button class="preset-btn" onclick="applyPreset('restricted')">🍽️ Protein-Restricted</button>
+  </div>
+
+  <div class="calc-grid">
+    <div class="card">
+      <h4>Input Parameters</h4>
+
+      <div class="slider-group">
+        <div class="slider-label"><span>Sex</span><span class="slider-value" id="sexVal">Male</span></div>
+        <input type="range" id="sexSlider" min="0" max="1" step="1" value="0" oninput="updateCalc()">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:2px"><span>♂ Male</span><span>♀ Female</span></div>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-label"><span>Age</span><span class="slider-value" id="ageVal">50</span></div>
+        <input type="range" id="ageSlider" min="30" max="80" step="1" value="50" oninput="updateCalc()">
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-label"><span>Daily Protein Intake (g)</span><span class="slider-value" id="proteinVal">80</span></div>
+        <input type="range" id="proteinSlider" min="30" max="200" step="5" value="80" oninput="updateCalc()">
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-label"><span>Tyrosine Supplement (mg/day)</span><span class="slider-value" id="suppVal">0</span></div>
+        <input type="range" id="suppSlider" min="0" max="2000" step="100" value="0" oninput="updateCalc()">
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-label"><span>Protein Source (Plant ↔ Animal)</span><span class="slider-value" id="sourceVal">50%</span></div>
+        <input type="range" id="sourceSlider" min="0" max="100" step="5" value="50" oninput="updateCalc()">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:2px"><span>100% Plant</span><span>100% Animal</span></div>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-label"><span>Cheese / Dairy Intake</span><span class="slider-value" id="dairyVal">Moderate</span></div>
+        <input type="range" id="dairySlider" min="0" max="3" step="1" value="1" oninput="updateCalc()">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:2px"><span>None</span><span>Low</span><span>Moderate</span><span>High</span></div>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-label"><span>Physical Activity Level</span><span class="slider-value" id="activityVal">Moderate</span></div>
+        <input type="range" id="activitySlider" min="0" max="3" step="1" value="1" oninput="updateCalc()">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:2px"><span>Sedentary</span><span>Light</span><span>Moderate</span><span>Vigorous</span></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="result-panel">
+        <div class="result-score">
+          <div class="score-ring">
+            <svg width="140" height="140">
+              <circle cx="70" cy="70" r="58" fill="none" stroke="#E8E4DC" stroke-width="8"/>
+              <circle id="scoreCircle" cx="70" cy="70" r="58" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="364.4" stroke-dashoffset="182"/>
+            </svg>
+            <div class="value" id="scoreValue">50</div>
+          </div>
+          <div class="score-label" id="scoreLabel" style="color:var(--warn)">MODERATE RISK</div>
+        </div>
+
+        <canvas id="calcRadar" height="200"></canvas>
+
+        <div class="assessment" id="assessmentBox">
+          <div class="title">Assessment</div>
+          <div id="assessmentText">Adjust the sliders to see your personalized risk assessment.</div>
+        </div>
+      </div>
+
+      <div class="chart-wrap" style="margin-top:16px">
+        <div class="chart-title">Estimated Tyrosine Intake Breakdown</div>
+        <canvas id="intakeChart"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== REFERENCES ==================== -->
+<section id="refs" class="tab-content">
+  <h2>References</h2>
+  <p class="section-lead">Primary study and supporting evidence.</p>
+
+  <div class="card" style="margin-bottom:16px">
+    <h4>Primary Study</h4>
+    <ol style="font-size:14px;color:var(--text-secondary);line-height:1.8;padding-left:20px">
+      <li>Zhao JV, et al. <strong>The role of phenylalanine and tyrosine in longevity: a cohort and Mendelian randomization study.</strong> <em>Aging (Albany NY)</em>. 2025;17(10). doi:10.18632/aging.206326. PMID: 41045493. PMC12606968.</li>
+    </ol>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <h4>Animal Models & Mechanistic Evidence</h4>
+    <ol start="2" style="font-size:14px;color:var(--text-secondary);line-height:1.8;padding-left:20px">
+      <li>Kosakamoto H, et al. <strong>Sensing of the non-essential amino acid tyrosine governs the response to protein restriction in Drosophila.</strong> <em>Nat Metab</em>. 2022;4:944–959. doi:10.1038/s42255-022-00608-7.</li>
+      <li>Soultoukis GA, Partridge L. <strong>Dietary protein, metabolism, and aging.</strong> <em>Annu Rev Biochem</em>. 2016;85:5–34. doi:10.1146/annurev-biochem-060815-014422.</li>
+      <li>Grandison RC, Piper MDW, Partridge L. <strong>Amino-acid imbalance explains extension of lifespan by dietary restriction in Drosophila.</strong> <em>Nature</em>. 2009;462:1061–1064. doi:10.1038/nature08619.</li>
+      <li>Kitada M, et al. <strong>The impact of dietary protein intake on longevity and metabolic health.</strong> <em>EBioMedicine</em>. 2019;43:632–640.</li>
+    </ol>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <h4>Mendelian Randomization Methodology</h4>
+    <ol start="6" style="font-size:14px;color:var(--text-secondary);line-height:1.8;padding-left:20px">
+      <li>Timmers PR, et al. <strong>Genomics of 1 million parent lifespans implicates novel pathways and common diseases and distinguishes survival chances.</strong> <em>eLife</em>. 2019;8:e39856.</li>
+      <li>Bowden J, et al. <strong>Mendelian randomization with invalid instruments: effect estimation and bias detection through Egger regression.</strong> <em>Int J Epidemiol</em>. 2015;44:512–525.</li>
+      <li>Sanderson E, et al. <strong>An examination of multivariable Mendelian randomization in the single-sample and two-sample summary data settings.</strong> <em>Int J Epidemiol</em>. 2019;48:713–727.</li>
+      <li>Yang J, et al. <strong>Advantages and pitfalls in the application of mixed-model association methods.</strong> <em>Nat Genet</em>. 2014;46:100–106.</li>
+    </ol>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <h4>Tyrosine Biology & Neurotransmitters</h4>
+    <ol start="10" style="font-size:14px;color:var(--text-secondary);line-height:1.8;padding-left:20px">
+      <li>Fernstrom JD, Fernstrom MH. <strong>Tyrosine, phenylalanine, and catecholamine synthesis and function in the brain.</strong> <em>J Nutr</em>. 2007;137:1539S–1547S.</li>
+      <li>Jongkees BJ, et al. <strong>Effect of tyrosine supplementation on clinical and healthy populations under stress or cognitive demands—A review.</strong> <em>J Psychiatr Res</em>. 2015;70:50–57.</li>
+      <li>Layman DK, et al. <strong>Defining meal requirements for protein to optimize metabolic roles of amino acids.</strong> <em>Am J Clin Nutr</em>. 2015;101:1330S–1338S.</li>
+    </ol>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <h4>Sex Differences & Insulin Resistance</h4>
+    <ol start="13" style="font-size:14px;color:var(--text-secondary);line-height:1.8;padding-left:20px">
+      <li>Austad SN, Fischer KE. <strong>Sex differences in lifespan.</strong> <em>Cell Metab</em>. 2016;23:1022–1033.</li>
+      <li>Bycroft C, et al. <strong>The UK Biobank resource with deep phenotyping and genomic data.</strong> <em>Nature</em>. 2018;562:203–209.</li>
+      <li>Fontana L, Partridge L, Longo VD. <strong>Extending healthy life span—from yeast to humans.</strong> <em>Science</em>. 2010;328:321–326.</li>
+      <li>Wang TJ, et al. <strong>Metabolite profiles and the risk of developing diabetes.</strong> <em>Nat Med</em>. 2011;17:448–453.</li>
+    </ol>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <h4>Amino Acids & Longevity</h4>
+    <ol start="17" style="font-size:14px;color:var(--text-secondary);line-height:1.8;padding-left:20px">
+      <li>Green CL, et al. <strong>The effects of graded levels of calorie restriction: XIV. Global metabolomics screen reveals brown adipose tissue changes in amino acids, catecholamines, and antioxidants after short-term restriction in C57BL/6 mice.</strong> <em>J Gerontol A</em>. 2020;75:218–229.</li>
+      <li>Richardson NE, et al. <strong>Lifelong restriction of dietary branched-chain amino acids has sex-specific benefits for frailty and lifespan in mice.</strong> <em>Nat Aging</em>. 2021;1:73–86.</li>
+      <li>Miller RA, et al. <strong>Methionine-deficient diet extends mouse lifespan, slows immune and lens aging, alters glucose, T4, IGF-I and insulin levels, and increases hepatocyte MIF levels and stress resistance.</strong> <em>Aging Cell</em>. 2005;4:119–125.</li>
+      <li>Piper MDW, et al. <strong>Matching dietary amino acid balance to the in silico-translated exome optimizes growth and reproduction without cost to lifespan.</strong> <em>Cell Metab</em>. 2017;25:610–621.</li>
+    </ol>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>Tyrosine × Longevity Risk Calculator · Built by <a href="https://github.com/QclawQ">Q</a> · Data: Zhao et al. <em>Aging</em> (2025), UK Biobank</p>
+  <p style="margin-top:4px">Educational tool — not medical advice. Consult healthcare providers for personalized recommendations.</p>
+</footer>
+
+<script>
+// ===== TAB NAVIGATION =====
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ===== CHART DEFAULTS =====
+Chart.defaults.font.family = "'Outfit', sans-serif";
+Chart.defaults.font.size = 12;
+Chart.defaults.color = '#7A7060';
+Chart.defaults.plugins.legend.labels.usePointStyle = true;
+Chart.defaults.plugins.legend.labels.boxWidth = 8;
+
+// ===== HR CHART =====
+new Chart(document.getElementById('hrChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Phe Overall', 'Phe Men', 'Phe Women', 'Tyr Overall', 'Tyr Men', 'Tyr Women'],
+    datasets: [{
+      label: 'Hazard Ratio per SD',
+      data: [1.04, 1.04, 1.04, 1.02, 1.03, 1.00],
+      backgroundColor: ['#3D7B8A','#3D7B8A','#3D7B8A','#C44536','#C44536','#E8E4DC'],
+      borderColor: ['#3D7B8A','#3D7B8A','#3D7B8A','#C44536','#C44536','#A89F8F'],
+      borderWidth: 1,
+      borderRadius: 4
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: {
+      legend: { display: false },
+      annotation: { annotations: { line1: { type: 'line', yMin: 1, yMax: 1, borderColor: '#2C2418', borderWidth: 1, borderDash: [4,3] } } }
+    },
+    scales: {
+      y: { min: 0.97, max: 1.08, title: { display: true, text: 'Hazard Ratio' }, grid: { color: '#F0EDE6' } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+// ===== DISEASE MORTALITY CHART =====
+new Chart(document.getElementById('diseaseChart'), {
+  type: 'bar',
+  data: {
+    labels: ['CVD Mortality', 'Cancer Mortality'],
+    datasets: [
+      { label: 'Phenylalanine', data: [1.03, 1.04], backgroundColor: '#3D7B8A', borderRadius: 4 },
+      { label: 'Tyrosine', data: [1.00, 1.00], backgroundColor: '#C44536', borderRadius: 4 }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'top' } },
+    scales: {
+      y: { min: 0.96, max: 1.08, title: { display: true, text: 'Hazard Ratio' }, grid: { color: '#F0EDE6' } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+// ===== SEX CHART =====
+new Chart(document.getElementById('sexChart'), {
+  type: 'bar',
+  data: {
+    labels: ['IVW — Men', 'MR-Egger — Men', 'IVW — Women', 'MR-Egger — Women'],
+    datasets: [{
+      label: 'Life years change (Tyrosine)',
+      data: [-0.80, -0.91, -0.59, -0.36],
+      backgroundColor: ['#4A6FA5','#4A6FA5','#9B59B6','#9B59B6'],
+      borderColor: ['#4A6FA5','#4A6FA5','#9B59B6','#9B59B6'],
+      borderWidth: 1,
+      borderRadius: 4
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { min: -1.8, max: 0.3, title: { display: true, text: 'Life Years Change' }, grid: { color: '#F0EDE6' } },
+      y: { grid: { display: false } }
+    }
+  }
+});
+
+// ===== MR METHODS CHART =====
+new Chart(document.getElementById('methodsChart'), {
+  type: 'bar',
+  data: {
+    labels: ['IVW', 'MR-Egger', 'Weighted Median', 'Weighted Mode', 'MR-PRESSO'],
+    datasets: [
+      { label: 'Phenylalanine', data: [0.75, 0.55, 0.50, 0.40, 0.65], backgroundColor: '#3D7B8A', borderRadius: 4 },
+      { label: 'Tyrosine', data: [-0.80, -0.91, -0.60, -0.45, -0.75], backgroundColor: '#C44536', borderRadius: 4 }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'top' } },
+    scales: {
+      y: { title: { display: true, text: 'Life Years Change' }, grid: { color: '#F0EDE6' } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+// ===== MR LIFE CHART =====
+new Chart(document.getElementById('mrLifeChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Phe — Overall', 'Phe — Men', 'Phe — Women', 'Tyr — Overall', 'Tyr — Men', 'Tyr — Women'],
+    datasets: [{
+      label: 'Life years (IVW)',
+      data: [-0.10, 1.20, -0.35, -0.55, -0.80, -0.59],
+      backgroundColor: d => d.raw < 0 ? '#C44536' : '#5B8C5A',
+      borderRadius: 4
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { title: { display: true, text: 'Life Years Change (IVW)' }, grid: { color: '#F0EDE6' } },
+      y: { grid: { display: false } }
+    }
+  }
+});
+
+// ===== F-STAT CHART =====
+new Chart(document.getElementById('fstatChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Tyr SNPs (74)', 'Phe SNPs (21)', 'Shared SNPs (3)'],
+    datasets: [{
+      data: [71, 18, 3],
+      backgroundColor: ['#C44536', '#3D7B8A', '#D4A54A'],
+      borderWidth: 2,
+      borderColor: '#FFFFFF'
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'bottom' },
+      title: { display: true, text: 'Genetic Instruments Distribution', font: { family: "'Cormorant Garamond', serif", size: 14 } }
+    }
+  }
+});
+
+// ===== FOOD CHART =====
+new Chart(document.getElementById('foodChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Parmesan', 'Soy Isolate', 'Beef', 'Tuna/Salmon', 'Chicken', 'Peanuts', 'Egg White', 'Lima Beans', 'Milk', 'Rice'],
+    datasets: [{
+      label: 'Tyrosine (mg/100g)',
+      data: [1995, 1497, 1140, 1050, 1020, 800, 420, 300, 160, 85],
+      backgroundColor: d => d.raw > 1000 ? '#C44536' : d.raw > 500 ? '#D4A54A' : '#5B8C5A',
+      borderRadius: 4
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { title: { display: true, text: 'mg per 100g' }, grid: { color: '#F0EDE6' } },
+      y: { grid: { display: false } }
+    }
+  }
+});
+
+// ===== RISK CALCULATOR =====
+let calcRadarChart, intakeChart;
+
+const presets = {
+  default: { sex: 0, age: 50, protein: 80, supp: 0, source: 50, dairy: 1, activity: 1 },
+  bodybuilder: { sex: 0, age: 35, protein: 180, supp: 500, source: 75, dairy: 2, activity: 3 },
+  plant: { sex: 1, age: 45, protein: 65, supp: 0, source: 15, dairy: 0, activity: 2 },
+  supplement: { sex: 0, age: 40, protein: 90, supp: 1500, source: 60, dairy: 1, activity: 1 },
+  restricted: { sex: 0, age: 55, protein: 45, supp: 0, source: 30, dairy: 0, activity: 2 }
+};
+const dairyLabels = ['None', 'Low', 'Moderate', 'High'];
+const activityLabels = ['Sedentary', 'Light', 'Moderate', 'Vigorous'];
+
+function applyPreset(name) {
+  const p = presets[name];
+  document.getElementById('sexSlider').value = p.sex;
+  document.getElementById('ageSlider').value = p.age;
+  document.getElementById('proteinSlider').value = p.protein;
+  document.getElementById('suppSlider').value = p.supp;
+  document.getElementById('sourceSlider').value = p.source;
+  document.getElementById('dairySlider').value = p.dairy;
+  document.getElementById('activitySlider').value = p.activity;
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  updateCalc();
+}
+
+function updateCalc() {
+  const sex = +document.getElementById('sexSlider').value;
+  const age = +document.getElementById('ageSlider').value;
+  const protein = +document.getElementById('proteinSlider').value;
+  const supp = +document.getElementById('suppSlider').value;
+  const source = +document.getElementById('sourceSlider').value;
+  const dairy = +document.getElementById('dairySlider').value;
+  const activity = +document.getElementById('activitySlider').value;
+
+  document.getElementById('sexVal').textContent = sex === 0 ? 'Male' : 'Female';
+  document.getElementById('ageVal').textContent = age;
+  document.getElementById('proteinVal').textContent = protein;
+  document.getElementById('suppVal').textContent = supp;
+  document.getElementById('sourceVal').textContent = source + '%';
+  document.getElementById('dairyVal').textContent = dairyLabels[dairy];
+  document.getElementById('activityVal').textContent = activityLabels[activity];
+
+  // Calculate risk score (0-100)
+  let score = 30; // baseline
+
+  // Sex factor: male = higher risk
+  if (sex === 0) score += 15;
+
+  // Age: risk increases after 40
+  if (age > 60) score += 10;
+  else if (age > 45) score += 5;
+
+  // Protein intake
+  if (protein > 150) score += 18;
+  else if (protein > 100) score += 10;
+  else if (protein > 70) score += 3;
+  else if (protein < 50) score -= 8;
+
+  // Supplement use
+  if (supp > 1000) score += 20;
+  else if (supp > 500) score += 14;
+  else if (supp > 0) score += 8;
+
+  // Animal vs plant protein (animal = more tyrosine)
+  score += (source - 50) * 0.15;
+
+  // Dairy
+  score += dairy * 5;
+
+  // Activity (protective)
+  score -= activity * 5;
+
+  score = Math.max(5, Math.min(95, Math.round(score)));
+
+  // Estimated daily tyrosine
+  const tyrFromFood = protein * (8 + source * 0.06) + dairy * 200; // rough mg estimate
+  const tyrTotal = tyrFromFood + supp;
+
+  // Update UI
+  const circle = document.getElementById('scoreCircle');
+  const circumference = 2 * Math.PI * 58;
+  circle.style.strokeDasharray = circumference;
+  circle.style.strokeDashoffset = circumference - (score / 100) * circumference;
+
+  let color, label;
+  if (score >= 70) { color = '#C44536'; label = 'HIGH RISK'; }
+  else if (score >= 45) { color = '#D4A54A'; label = 'MODERATE RISK'; }
+  else { color = '#5B8C5A'; label = 'LOW RISK'; }
+
+  circle.style.stroke = color;
+  document.getElementById('scoreValue').textContent = score;
+  document.getElementById('scoreValue').style.color = color;
+  document.getElementById('scoreLabel').textContent = label;
+  document.getElementById('scoreLabel').style.color = color;
+
+  // Radar chart
+  const radarData = [
+    Math.min(100, protein / 2), // Protein load
+    Math.min(100, supp / 20), // Supplement risk
+    Math.min(100, source), // Animal source %
+    Math.min(100, dairy * 33), // Dairy intake
+    sex === 0 ? 70 : 30, // Sex risk
+    Math.max(0, 100 - activity * 25), // Sedentariness
+    Math.min(100, Math.max(0, (age - 30) * 2)) // Age factor
+  ];
+
+  if (calcRadarChart) calcRadarChart.destroy();
+  calcRadarChart = new Chart(document.getElementById('calcRadar'), {
+    type: 'radar',
+    data: {
+      labels: ['Protein Load', 'Supplement Risk', 'Animal Source', 'Dairy', 'Sex Risk', 'Sedentariness', 'Age Factor'],
+      datasets: [{
+        label: 'Your Profile',
+        data: radarData,
+        backgroundColor: color + '20',
+        borderColor: color,
+        borderWidth: 2,
+        pointBackgroundColor: color,
+        pointRadius: 3
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { r: { min: 0, max: 100, ticks: { stepSize: 25, display: false }, grid: { color: '#E8E4DC' }, pointLabels: { font: { size: 11 } } } }
+    }
+  });
+
+  // Intake breakdown chart
+  if (intakeChart) intakeChart.destroy();
+  intakeChart = new Chart(document.getElementById('intakeChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Food-derived Tyr', 'Supplement Tyr'],
+      datasets: [{
+        data: [Math.round(tyrFromFood), supp],
+        backgroundColor: ['#D4A54A', '#C44536'],
+        borderWidth: 2,
+        borderColor: '#FFFFFF'
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'bottom' },
+        title: { display: true, text: `Est. Daily: ~${Math.round(tyrTotal)} mg tyrosine`, font: { size: 13, weight: '600' } }
+      }
+    }
+  });
+
+  // Assessment text
+  const assessments = [];
+  if (sex === 0) assessments.push('🔴 Male sex is the strongest risk factor in this study (−0.91 yr vs −0.36 yr in women).');
+  else assessments.push('🟢 Female sex appears partially protected from tyrosine\'s lifespan effect.');
+  if (supp > 0) assessments.push(`⚠️ Tyrosine supplement (${supp} mg/day) adds ${supp} mg on top of dietary intake. Long-term use is not supported by this evidence.`);
+  if (protein > 120) assessments.push('🟡 High protein intake (>' + protein + 'g) correlates with elevated circulating amino acids including tyrosine.');
+  if (source > 70) assessments.push('🟡 High animal-protein proportion increases tyrosine density per gram of protein.');
+  if (dairy >= 2) assessments.push('🟡 High dairy/cheese intake is a significant tyrosine source (cheese = highest food source).');
+  if (activity >= 2) assessments.push('🟢 Regular exercise improves amino acid metabolism and insulin sensitivity.');
+  if (protein < 60 && supp === 0) assessments.push('🟢 Lower protein intake with no supplementation suggests below-average tyrosine exposure.');
+  if (age > 55 && sex === 0) assessments.push('🔴 Older male with potential accumulated tyrosine exposure — consider monitoring circulating levels.');
+
+  document.getElementById('assessmentText').innerHTML = assessments.join('<br><br>');
+}
+
+// Initialize calculator
+updateCalc();
+</script>
+</body>
+</html>
